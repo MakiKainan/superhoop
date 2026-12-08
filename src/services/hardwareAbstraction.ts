@@ -51,7 +51,7 @@ export class MockSensorDriver implements ISensorDriver {
   getStatus(): SerialStatus { return { supported: true, connected: true, portName: 'Mock', baudRate: 0 }; }
 }
 
-// Existing serial adapter is kept for the later hardware step; App does not start it.
+// Started from App with the A key / footer button (user gesture required by Web Serial).
 interface SerialPortLike extends EventTarget {
   readable: ReadableStream<Uint8Array> | null;
   open(options: { baudRate: number }): Promise<void>;
@@ -120,7 +120,7 @@ export class WebSerialDriver implements ISensorDriver {
     let opened = false;
     try {
       const api = serialApi();
-      if (!api) throw new Error('Use Chrome or Edge for USB serial.');
+      if (!api) throw new Error('This browser has no Web Serial (use Firefox 151+, Chrome or Edge).');
       // Invoke the chooser within the user gesture, before awaiting closing work.
       const selection = api.requestPort();
       selected = await selection;

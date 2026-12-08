@@ -10,7 +10,9 @@ We are making the existing game reliable before adding hardware or more features
 - P pauses or resumes. The clock and streak timing stop while paused. Resume gives another three-second countdown.
 - The original high scores, calibration, sound and fullscreen controls remain.
 
-There is no mode selector, shot clock, miss/rim simulator, burst button, scheduled simulation or USB connection panel. The existing serial adapter is kept in the source for a later step, but the app only starts the mock input.
+- **A** (or the footer button) connects the Arduino: pick its port in the browser's chooser. Each `SCORE` line it sends counts as a made basket, exactly like Space. Web Serial needs Firefox 151+, Chrome or Edge.
+
+There is no mode selector, shot clock, miss/rim simulator, burst button or scheduled simulation.
 
 ## Run the app
 
@@ -49,11 +51,22 @@ npm run build
 
 The optional Phathouse font files are not included, so the build warns about them and uses fallback fonts. See [font notes](public/fonts/README.md).
 
+## Arduino firmware
+
+`arduino/hoop/hoop.ino` reads an HC-SR04 ultrasonic sensor (VCC→5V, Trig→D8, Echo→D9, GND→GND), mounted on the 22 cm rim looking across it. It sends `SCORE` at 115200 baud once whenever something reads closer than `SCORE_CM` (10 cm), so a hand or person in front of the hoop is ignored, and re-arms only after the reading goes back past `REARM_CM`. `arduino/ultrasonic_test` prints raw distances for tuning `SCORE_CM` / `PING_MS`.
+
+```sh
+arduino-cli compile --fqbn arduino:avr:uno arduino/hoop
+arduino-cli upload -p /dev/ttyUSB0 --fqbn arduino:avr:uno arduino/hoop
+```
+
+On Linux your user must be in the `uucp` group (Arch) or `dialout` (Debian/Ubuntu) for the browser to open the port. Close any serial monitor before connecting from the app. The app also accepts `SCORE:1`–`SCORE:3`, `BASKET` and `GOAL` (see `WebSerialDriver.parseIncomingLine`).
+
 ## Understand the change
 
 Read [the step-by-step code guide](docs/architecture-review.md). It explains the original bug, the small responsibilities of each file, and how a basket reaches the screen.
 
-Active games are held in memory and reset on page reload. High scores and calibration use local storage. No physical sensor is needed for this step.
+Active games are held in memory and reset on page reload. High scores and calibration use local storage. The physical sensor is optional: the mock input works without it.
 
 ## Hoop size
 

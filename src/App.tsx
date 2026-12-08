@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { GameState, HoopCalibration } from './types';
+import { GameState, HoopCalibration, SerialStatus } from './types';
 import { CourtBackground } from './components/CourtBackground';
 import { StreakBorder } from './components/StreakBorder';
 import { BasketFeedback } from './components/BasketFeedback';
@@ -8,7 +8,7 @@ import { ScoreboardHUD } from './components/ScoreboardHUD';
 import { CalibrationControls } from './components/CalibrationControls';
 import { GameOverModal } from './components/GameOverModal';
 import { audioEngine } from './services/audioEngine';
-import { MockSensorDriver, isInteractiveTarget } from './services/hardwareAbstraction';
+import { MockSensorDriver, WebSerialDriver, isInteractiveTarget } from './services/hardwareAbstraction';
 import { ScoreStorageService, DEFAULT_CALIBRATION } from './services/scoreStorage';
 import { ROUND_DURATION_MS } from './game/sessionEngine';
 import { SessionStore } from './game/sessionStore';
@@ -18,6 +18,8 @@ export default function App() {
   // One session and one mock input for this stage of the project.
   const [store] = useState(() => new SessionStore());
   const [mock] = useState(() => new MockSensorDriver());
+  const [serial] = useState(() => new WebSerialDriver());
+  const [serialStatus, setSerialStatus] = useState<SerialStatus>(() => serial.getStatus());
   const session = useSession(store);
   // Reuse the existing streak; these thresholds change scenery only.
   const courtEnergy = session.phase === GameState.IDLE || session.phase === GameState.GAMEOVER
@@ -37,6 +39,14 @@ export default function App() {
     const unsubscribe = mock.onEvent(store.receive);
     return () => { unsubscribe(); mock.cleanup(); };
   }, [mock, store]);
+  useEffect(() => {
+    serial.init();
+    const unsubscribe = serial.onEvent(store.receive);
+    const unwatch = serial.onStatusChange(setSerialStatus);
+    return () => { unsubscribe(); unwatch(); serial.cleanup(); };
+  }, [serial, store]);
+  // Opens the browser's port picker, so it must run from a key press or click.
+  const connectArduino = useCallback(() => { void serial.connect(); }, [serial]);
 
   const startGame = store.start;
   const resetGame = store.reset;
@@ -52,6 +62,7 @@ export default function App() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || isInteractiveTarget(event.target, false)) return;
       switch (event.code) {
+        case 'KeyA': connectArduino(); break;
         case 'KeyC': toggleCalibration(); break;
         case 'KeyM': toggleMute(); break;
         case 'KeyF': toggleFullscreen(); break;
@@ -65,7 +76,7 @@ export default function App() {
       document.removeEventListener('fullscreenchange', onFullscreen);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [store, toggleCalibration, toggleMute, toggleFullscreen]);
+  }, [store, connectArduino, toggleCalibration, toggleMute, toggleFullscreen]);
 
   const handleCalibrationChange = useCallback((updated: HoopCalibration) => {
     setCalibration(updated);
@@ -95,8 +106,14 @@ export default function App() {
     <HoopPlaceholder key={session.sessionId} calibration={calibration} gameState={session.phase}
       scoreFeedback={session.feedback} onCalibrationChange={handleCalibrationChange}
       isCalibrating={isCalibrating} onManualScoreClick={simulateScore} />
-    <footer className="relative w-full z-[45] px-4 py-2 bg-neutral-950/90 border-t border-neutral-800 text-neutral-300">
-      <span className="text-xs font-mono">Space / click rim: basket · P: pause / resume · C: align hoop</span>
+    <footer className="relative w-full z-[45] px-4 py-2 bg-neutral-950/90 border-t border-neutral-800 text-neutral-300 flex justify-between gap-4 text-xs font-mono">
+      <span>Space / click rim: basket · P: pause / resume · C: align hoop · A: connect Arduino</span>
+      <span className="flex gap-4">
+        {serialStatus.error && !serialStatus.connected && <span className="text-red-400">{serialStatus.error}</span>}
+        <button onClick={connectArduino} disabled={serialStatus.connected} className="cursor-pointer hover:text-neutral-100 disabled:cursor-default">
+          {serialStatus.connected ? <strong className="text-green-400">Arduino connected</strong> : 'Connect Arduino [A]'}
+        </button>
+      </span>
     </footer>
     {isCalibrating && <CalibrationControls calibration={calibration} onChange={handleCalibrationChange}
       onClose={() => setIsCalibrating(false)} onReset={() => handleCalibrationChange(DEFAULT_CALIBRATION)} />}
