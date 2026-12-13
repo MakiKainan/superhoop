@@ -12,7 +12,7 @@ const float FAR_CM = 100;                // no echo, or anything past this, coun
 // Tuning knobs. Watch arduino/ultrasonic_test readings with a ball in the hoop to pick them.
 const float SCORE_CM = 10;      // ball = anything closer than this. Rim is 22 cm, so a hand at the rim's edge or beyond is ignored
 const float REARM_CM = 13;      // must read past this before the next ball can count (hysteresis)
-const unsigned long PING_MS = 25;  // shorter catches faster balls, but too short picks up echoes of the last ping
+const unsigned long PING_MS = 12;  // shorter catches faster balls, but too short picks up echoes of the last ping
 const int HITS_NEEDED = 2;      // consecutive close readings, rejects single-ping noise
 
 struct Detector {
