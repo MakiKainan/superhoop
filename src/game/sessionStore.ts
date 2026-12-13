@@ -21,7 +21,7 @@ function project(s: Session, now: number): SessionSnapshot {
     sessionId: s.sessionId, mode: s.mode, turn: s.turn, p1Score: s.p1Score, phase: s.phase, score: s.score,
     streak: s.streak, maxStreak: s.maxStreak, basketsMade: s.basketsMade,
     feedback: s.feedback,
-    timeRemaining: s.mode === 'free' ? Infinity : Math.ceil(Math.max(0, ROUND_DURATION_MS - s.activeMs) / 1000),
+    timeRemaining: s.mode === 'free' && s.phase !== GameState.IDLE ? Infinity : Math.ceil(Math.max(0, ROUND_DURATION_MS - s.activeMs) / 1000),
     countdownValue: s.phase === GameState.COUNTDOWN ? Math.ceil(Math.max(0, s.preparationDeadline - now) / 1000) : 0,
   };
 }

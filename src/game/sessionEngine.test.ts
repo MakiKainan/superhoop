@@ -182,12 +182,17 @@ test('duel: P1 60 s → TURNOVER with p1Score, start → P2 countdown, P2 60 s �
   at(4000); shot(); at(63000); store.tick();
   assert.equal(state().phase, GameState.TURNOVER); assert.equal(state().p1Score, 2);
   const p1Id = state().sessionId; shot();            // basket on the P2 UP card
+  assert.equal(state().score, 2);
   store.start(); assert.equal(state().phase, GameState.COUNTDOWN);
   assert.equal(state().turn, 2); assert.equal(state().score, 0); assert.equal(state().p1Score, 2);
   at(66000); store.receive({ id: 'old', timestamp: 66000, points: 2, source: 'SIMULATOR_UI', rawPayload: 't' }, p1Id);
   assert.equal(state().score, 0);                     // P1's sessionId is stale
   at(67000); shot(); shot(); at(126000); store.tick();
   assert.equal(state().phase, GameState.GAMEOVER); assert.equal(state().score, 4); assert.equal(state().p1Score, 2);
+});
+test('IDLE after stopping free play shows a 60 s clock again', () => {
+  const { store, state } = setup('free'); assert.equal(state().timeRemaining, Infinity);
+  store.reset(); assert.equal(state().timeRemaining, 60);
 });
 test('stop on the P2 UP card goes back to IDLE', () => {
   const { store, at, state } = setup('duel'); at(63000); store.tick(); store.reset();

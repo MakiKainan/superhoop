@@ -30,9 +30,10 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 }) => {
   const [initials, setInitials] = useState('AAA');
   const [saved, setSaved] = useState(false);
+  const confettiScore = duel ? Math.max(duel.p1, duel.p2) : score;
 
   useEffect(() => {
-    if (isNewHighScore || score > 0) {
+    if (isNewHighScore || confettiScore > 0) {
       try {
         confetti({
           particleCount: 75,
@@ -46,7 +47,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       }
     }
     return () => confetti.reset();
-  }, [score]);
+  }, [confettiScore]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

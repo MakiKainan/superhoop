@@ -105,7 +105,7 @@ export default function App() {
       score={session.score} timeRemaining={session.timeRemaining} roundDuration={ROUND_DURATION_MS / 1000}
       streak={session.streak} gameState={session.phase} countdownValue={session.countdownValue}
       highScore={highScores[0] || null}
-      player={session.mode === 'duel' ? (session.turn === 1 ? 'P1' : 'P2') : null}
+      player={session.mode === 'duel' && session.phase !== GameState.IDLE ? (session.turn === 1 ? 'P1' : 'P2') : null}
       toBeat={session.mode === 'duel' && session.phase !== GameState.GAMEOVER ? session.p1Score : null}
     />
     <HoopPlaceholder key={session.sessionId} calibration={calibration} gameState={session.phase}

@@ -1,6 +1,6 @@
 import { GameMode, GameState, SensorEvent } from '../types';
 
-// One game only. Keep its existing rules together so the team can explain them.
+// Solo, duel and free play share these rules. Keep them together so the team can explain them.
 export const ROUND_DURATION_MS = 60_000;
 export const PREPARATION_MS = 3_000;
 // Every accepted make refreshes this active-play deadline. At the boundary the

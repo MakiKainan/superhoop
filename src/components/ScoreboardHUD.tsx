@@ -109,7 +109,7 @@ export const ScoreboardHUD: React.FC<ScoreboardHUDProps> = ({
         </div>
       )}
 
-      {toBeat !== null && (
+      {toBeat !== null && gameState !== GameState.TURNOVER && (
         <div className="mt-3 flex items-center gap-2 bg-neutral-950/85 backdrop-blur-md ink-box rounded-lg px-4 py-1.5 -rotate-1">
           <span className="text-sm font-street tracking-widest text-neutral-300 uppercase">
             TO BEAT
