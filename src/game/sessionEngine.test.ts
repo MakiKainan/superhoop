@@ -1,15 +1,15 @@
 import { subscribeOnFrame } from './frameSubscription';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GameState, SensorEvent } from '../types';
+import { GameMode, GameState, SensorEvent } from '../types';
 import { SessionStore } from './sessionStore';
 import { createSession, transition } from './sessionEngine';
 
-function setup() {
+function setup(mode?: GameMode) {
   let now = 0;
   let id = 0;
   const store = new SessionStore(() => now);
-  store.start();
+  store.start(mode);
   const at = (time: number) => { now = time; };
   const shot = (overrides: Partial<SensorEvent> = {}) => {
     const event: SensorEvent = { id: String(++id), timestamp: now, points: 2,
@@ -170,4 +170,42 @@ test('invalid runtime payloads cannot crash the store', () => {
 test('pure transitions leave the previous session unchanged', () => {
   const initial = createSession(); const copy = structuredClone(initial);
   transition(initial, { type: 'start' }, 0); assert.deepEqual(initial, copy);
+});
+
+test('solo is the default and unchanged', () => { const { state } = setup(); assert.equal(state().mode, 'solo'); });
+test('start ignores a non-mode argument', () => {
+  const store = new SessionStore(() => 0); store.start('duel'); store.reset();
+  store.start({} as never); assert.equal(store.getSnapshot().mode, 'duel');
+});
+test('duel: P1 60 s → TURNOVER with p1Score, start → P2 countdown, P2 60 s → GAMEOVER', () => {
+  const { store, at, shot, state } = setup('duel');
+  at(4000); shot(); at(63000); store.tick();
+  assert.equal(state().phase, GameState.TURNOVER); assert.equal(state().p1Score, 2);
+  const p1Id = state().sessionId; shot();            // basket on the P2 UP card
+  store.start(); assert.equal(state().phase, GameState.COUNTDOWN);
+  assert.equal(state().turn, 2); assert.equal(state().score, 0); assert.equal(state().p1Score, 2);
+  at(66000); store.receive({ id: 'old', timestamp: 66000, points: 2, source: 'SIMULATOR_UI', rawPayload: 't' }, p1Id);
+  assert.equal(state().score, 0);                     // P1's sessionId is stale
+  at(67000); shot(); shot(); at(126000); store.tick();
+  assert.equal(state().phase, GameState.GAMEOVER); assert.equal(state().score, 4); assert.equal(state().p1Score, 2);
+});
+test('stop on the P2 UP card goes back to IDLE', () => {
+  const { store, at, state } = setup('duel'); at(63000); store.tick(); store.reset();
+  assert.equal(state().phase, GameState.IDLE);
+});
+test('play again after a duel restarts at P1', () => {
+  const { store, at, state } = setup('duel'); at(63000); store.tick(); store.start(); at(126000); store.tick();
+  store.start(); assert.equal(state().turn, 1); assert.equal(state().p1Score, null); assert.equal(state().mode, 'duel');
+});
+test('free play never ends, has no pause, and resetScore zeroes score/baskets/streak', () => {
+  const { store, at, shot, state } = setup('free');
+  at(4000); shot(); shot(); at(200000); store.tick();
+  assert.equal(state().phase, GameState.PLAYING); assert.equal(state().timeRemaining, Infinity);
+  store.pause(); assert.equal(state().phase, GameState.PLAYING);
+  shot(); store.resetScore();
+  assert.equal(state().score, 0); assert.equal(state().basketsMade, 0); assert.equal(state().streak, 0);
+  assert.equal(state().phase, GameState.PLAYING);
+});
+test('resetScore does nothing outside free play', () => {
+  const { store, at, shot, state } = setup(); at(4000); shot(); store.resetScore(); assert.equal(state().score, 2);
 });

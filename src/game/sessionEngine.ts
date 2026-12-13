@@ -1,4 +1,4 @@
-import { GameState, SensorEvent } from '../types';
+import { GameMode, GameState, SensorEvent } from '../types';
 
 // One game only. Keep its existing rules together so the team can explain them.
 export const ROUND_DURATION_MS = 60_000;
@@ -10,6 +10,9 @@ export const STREAK_WINDOW_MS = 3_000;
 export interface ScoreFeedback { id: number; points: number; streak: number }
 export interface Session {
   sessionId: number;
+  mode: GameMode;
+  turn: 1 | 2;
+  p1Score: number | null;
   phase: GameState;
   score: number;
   basketsMade: number;
@@ -24,12 +27,13 @@ export interface Session {
   feedbackSequence: number;
 }
 export type Command =
-  | { type: 'start' | 'reset' | 'tick' | 'pause' | 'resume' }
+  | { type: 'start'; mode?: GameMode }
+  | { type: 'reset' | 'tick' | 'pause' | 'resume' | 'resetScore' }
   | { type: 'sensor'; sessionId: number; event: SensorEvent };
 
-export function createSession(sessionId = 0): Session {
+export function createSession(sessionId = 0, mode: GameMode = 'solo'): Session {
   return {
-    sessionId, phase: GameState.IDLE, score: 0, basketsMade: 0, streak: 0, maxStreak: 0,
+    sessionId, mode, turn: 1, p1Score: null, phase: GameState.IDLE, score: 0, basketsMade: 0, streak: 0, maxStreak: 0,
     activeMs: 0, lastMadeActiveMs: null, lastNow: 0, activeSince: 0,
     preparationDeadline: 0, feedback: Object.freeze([]), feedbackSequence: 0,
   };
@@ -44,8 +48,10 @@ function advance(session: Session, now: number): Session {
   if (s.phase !== GameState.PLAYING) return s;
   const activeMs = s.activeMs + Math.max(0, now - s.lastNow);
   s = { ...s, activeMs, lastNow: now };
-  if (activeMs >= ROUND_DURATION_MS) {
-    return { ...s, activeMs: ROUND_DURATION_MS, phase: GameState.GAMEOVER };
+  if (s.mode !== 'free' && activeMs >= ROUND_DURATION_MS) {
+    const duelTurn1 = s.mode === 'duel' && s.turn === 1;
+    return { ...s, activeMs: ROUND_DURATION_MS, phase: duelTurn1 ? GameState.TURNOVER : GameState.GAMEOVER,
+      p1Score: duelTurn1 ? s.score : s.p1Score };
   }
   if (s.lastMadeActiveMs !== null && activeMs - s.lastMadeActiveMs >= STREAK_WINDOW_MS) {
     s = { ...s, streak: 0, lastMadeActiveMs: null };
@@ -67,11 +73,19 @@ export function transition(session: Session, command: Command, timestamp: number
   const s = advance(session, now);
   switch (command.type) {
     case 'start':
-      if (s.phase !== GameState.IDLE && s.phase !== GameState.GAMEOVER) return s;
-      return { ...createSession(s.sessionId + 1), phase: GameState.COUNTDOWN,
-        lastNow: now, preparationDeadline: now + PREPARATION_MS };
-    case 'reset': return { ...createSession(s.sessionId + 1), lastNow: now };
+      if (s.phase !== GameState.IDLE && s.phase !== GameState.GAMEOVER && s.phase !== GameState.TURNOVER) return s;
+      // A MouseEvent can arrive as `mode` from an onClick; only the three real modes count.
+      const mode = (['solo', 'duel', 'free'] as const).find(m => m === command.mode) ?? s.mode;
+      const next = s.phase === GameState.TURNOVER
+        ? { ...createSession(s.sessionId + 1, 'duel'), turn: 2 as const, p1Score: s.p1Score }
+        : createSession(s.sessionId + 1, mode);
+      return { ...next, phase: GameState.COUNTDOWN, lastNow: now, preparationDeadline: now + PREPARATION_MS };
+    case 'reset': return { ...createSession(s.sessionId + 1, s.mode), lastNow: now };
+    case 'resetScore':
+      return s.mode === 'free' && (s.phase === GameState.PLAYING || s.phase === GameState.COUNTDOWN)
+        ? { ...s, score: 0, basketsMade: 0, streak: 0, maxStreak: 0, lastMadeActiveMs: null, feedback: Object.freeze([]) } : s;
     case 'pause':
+      if (s.mode === 'free') return s;
       return s.phase === GameState.PLAYING || s.phase === GameState.COUNTDOWN ? { ...s, phase: GameState.PAUSED } : s;
     case 'resume':
       // activeMs is frozen during pause/preparation, preserving fractional time and the streak window.

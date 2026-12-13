@@ -7,8 +7,11 @@ export enum GameState {
   COUNTDOWN = 'COUNTDOWN',     // 3-2-1 get ready
   PLAYING = 'PLAYING',         // Active game round
   PAUSED = 'PAUSED',           // Clock stopped mid-round, baskets ignored
+  TURNOVER = 'TURNOVER',       // Duel: P1 done, waiting for P2
   GAMEOVER = 'GAMEOVER',       // Time expired, high score entry
 }
+
+export type GameMode = 'solo' | 'duel' | 'free';
 
 export interface HoopCalibration {
   xPercent: number;        // Center X percentage (0-100%)

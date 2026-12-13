@@ -1,8 +1,11 @@
-import { GameState, SensorEvent } from '../types';
+import { GameMode, GameState, SensorEvent } from '../types';
 import { Command, createSession, ROUND_DURATION_MS, Session, transition, validSensorEvent } from './sessionEngine';
 
 export interface SessionSnapshot {
   sessionId: number;
+  mode: GameMode;
+  turn: 1 | 2;
+  p1Score: number | null;
   phase: GameState;
   score: number;
   streak: number;
@@ -15,10 +18,10 @@ export interface SessionSnapshot {
 
 function project(s: Session, now: number): SessionSnapshot {
   return {
-    sessionId: s.sessionId, phase: s.phase, score: s.score,
+    sessionId: s.sessionId, mode: s.mode, turn: s.turn, p1Score: s.p1Score, phase: s.phase, score: s.score,
     streak: s.streak, maxStreak: s.maxStreak, basketsMade: s.basketsMade,
     feedback: s.feedback,
-    timeRemaining: Math.ceil(Math.max(0, ROUND_DURATION_MS - s.activeMs) / 1000),
+    timeRemaining: s.mode === 'free' ? Infinity : Math.ceil(Math.max(0, ROUND_DURATION_MS - s.activeMs) / 1000),
     countdownValue: s.phase === GameState.COUNTDOWN ? Math.ceil(Math.max(0, s.preparationDeadline - now) / 1000) : 0,
   };
 }
@@ -39,7 +42,8 @@ export class SessionStore {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
   };
-  start = () => this.dispatch({ type: 'start' });
+  start = (mode?: GameMode) => this.dispatch({ type: 'start', mode });
+  resetScore = () => this.dispatch({ type: 'resetScore' });
   reset = () => this.dispatch({ type: 'reset' });
   tick = () => this.dispatch({ type: 'tick' });
   pause = () => this.dispatch({ type: 'pause' });
