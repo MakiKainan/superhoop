@@ -103,8 +103,9 @@ export default function App() {
     <HoopPlaceholder key={session.sessionId} calibration={calibration} gameState={session.phase}
       scoreFeedback={session.feedback} onCalibrationChange={handleCalibrationChange}
       isCalibrating={isCalibrating} onManualScoreClick={simulateScore} />
-    <Dock phase={session.phase} onPlay={store.start} onStop={store.reset}
-      onTogglePause={store.togglePause} onOpenSettings={() => setIsSettingsOpen(true)} />
+    <Dock phase={session.phase} mode={session.mode} onPlay={store.start} onStop={store.reset}
+      onTogglePause={store.togglePause} onOpenSettings={() => setIsSettingsOpen(true)}
+      onResetScore={store.resetScore} />
     <SettingsModal open={isSettingsOpen} onClose={() => setIsSettingsOpen(false)}
       volume={volume} onVolumeChange={onVolumeChange} isMuted={isMuted} onToggleMute={toggleMute}
       serialStatus={serialStatus} onConnect={connectArduino} onDisconnect={disconnectArduino}
