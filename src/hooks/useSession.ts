@@ -13,7 +13,7 @@ export function useSession(store: SessionStore) {
     const unsubscribe = store.subscribe(() => {
       const next = store.getSnapshot();
       const now = performance.now();
-      if (next.phase === GameState.GAMEOVER && previous.phase !== GameState.GAMEOVER) audioEngine.playBuzzer();
+      if ((next.phase === GameState.GAMEOVER || next.phase === GameState.TURNOVER) && next.phase !== previous.phase) audioEngine.playBuzzer();
       else if (next.phase === GameState.COUNTDOWN && (next.phase !== previous.phase || next.countdownValue !== previous.countdownValue)) audioEngine.playCountdownBeep(false);
       else if (next.phase === GameState.PLAYING && previous.phase === GameState.COUNTDOWN) audioEngine.playCountdownBeep(true);
       else if (next.phase === GameState.PLAYING && next.timeRemaining <= 3 && next.timeRemaining > 0 && next.timeRemaining !== previous.timeRemaining) audioEngine.playCountdownBeep(false);

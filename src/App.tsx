@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { GameState, HoopCalibration, SerialStatus } from './types';
+import { GameMode, GameState, HoopCalibration, SerialStatus } from './types';
 import { CourtBackground } from './components/CourtBackground';
 import { StreakBorder } from './components/StreakBorder';
 import { BasketFeedback } from './components/BasketFeedback';
@@ -8,6 +8,7 @@ import { ScoreboardHUD } from './components/ScoreboardHUD';
 import { CalibrationControls } from './components/CalibrationControls';
 import { Dock } from './components/Dock';
 import { SettingsModal } from './components/SettingsModal';
+import { ModePicker } from './components/ModePicker';
 import { GameOverModal } from './components/GameOverModal';
 import { audioEngine } from './services/audioEngine';
 import { MockSensorDriver, WebSerialDriver, isInteractiveTarget } from './services/hardwareAbstraction';
@@ -24,17 +25,18 @@ export default function App() {
   const [serialStatus, setSerialStatus] = useState<SerialStatus>(() => serial.getStatus());
   const session = useSession(store);
   // Reuse the existing streak; these thresholds change scenery only.
-  const courtEnergy = session.phase === GameState.IDLE || session.phase === GameState.GAMEOVER
+  const courtEnergy = session.phase === GameState.IDLE || session.phase === GameState.GAMEOVER || session.phase === GameState.TURNOVER
     ? 0 : session.streak >= 6 ? 2 : session.streak >= 3 ? 1 : 0;
   const [calibration, setCalibration] = useState<HoopCalibration>(() => ScoreStorageService.loadCalibration());
   const [isCalibrating, setIsCalibrating] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [volume, setVolume] = useState(1);
   const [saveRevision, setSaveRevision] = useState(0);
   const savedSession = useRef<number | null>(null);
   const highScores = useMemo(() => ScoreStorageService.loadHighScores(), [saveRevision]);
-  const isNewHighScore = session.score > 0 && savedSession.current !== session.sessionId &&
+  const isNewHighScore = session.mode === 'solo' && session.score > 0 && savedSession.current !== session.sessionId &&
     (highScores.length < 5 || session.score > highScores[highScores.length - 1].score);
 
   useEffect(() => {
@@ -53,7 +55,11 @@ export default function App() {
   const disconnectArduino = useCallback(() => { void serial.disconnect(); }, [serial]);
   const onVolumeChange = useCallback((v: number) => { audioEngine.setVolume(v); setVolume(v); }, []);
 
-  const startGame = store.start;
+  const onPlay = useCallback(() => {
+    if (store.getSnapshot().phase === GameState.TURNOVER) store.start();
+    else setIsPickerOpen(true);
+  }, [store]);
+  const onPick = useCallback((mode: GameMode) => { setIsPickerOpen(false); store.start(mode); }, [store]);
   const simulateScore = useCallback(() => mock.simulateScore(), [mock]);
   const toggleCalibration = useCallback(() => setIsCalibrating(previous => !previous), []);
   const toggleMute = useCallback(() => setIsMuted(audioEngine.toggleMute()), []);
@@ -63,7 +69,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isSettingsOpen) return;
+      if (isSettingsOpen || isPickerOpen) return;
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || isInteractiveTarget(event.target, false)) return;
       switch (event.code) {
         case 'KeyA': connectArduino(); break;
@@ -76,7 +82,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [store, isSettingsOpen, connectArduino, toggleCalibration, toggleMute, toggleFullscreen]);
+  }, [store, isSettingsOpen, isPickerOpen, connectArduino, toggleCalibration, toggleMute, toggleFullscreen]);
 
   const handleCalibrationChange = useCallback((updated: HoopCalibration) => {
     setCalibration(updated);
@@ -99,13 +105,16 @@ export default function App() {
       score={session.score} timeRemaining={session.timeRemaining} roundDuration={ROUND_DURATION_MS / 1000}
       streak={session.streak} gameState={session.phase} countdownValue={session.countdownValue}
       highScore={highScores[0] || null}
+      player={session.mode === 'duel' ? (session.turn === 1 ? 'P1' : 'P2') : null}
+      toBeat={session.mode === 'duel' && session.phase !== GameState.GAMEOVER ? session.p1Score : null}
     />
     <HoopPlaceholder key={session.sessionId} calibration={calibration} gameState={session.phase}
       scoreFeedback={session.feedback} onCalibrationChange={handleCalibrationChange}
       isCalibrating={isCalibrating} onManualScoreClick={simulateScore} />
-    <Dock phase={session.phase} mode={session.mode} onPlay={store.start} onStop={store.reset}
+    <Dock phase={session.phase} mode={session.mode} onPlay={onPlay} onStop={store.reset}
       onTogglePause={store.togglePause} onOpenSettings={() => setIsSettingsOpen(true)}
       onResetScore={store.resetScore} />
+    <ModePicker open={isPickerOpen} onClose={() => setIsPickerOpen(false)} onPick={onPick} />
     <SettingsModal open={isSettingsOpen} onClose={() => setIsSettingsOpen(false)}
       volume={volume} onVolumeChange={onVolumeChange} isMuted={isMuted} onToggleMute={toggleMute}
       serialStatus={serialStatus} onConnect={connectArduino} onDisconnect={disconnectArduino}
@@ -116,7 +125,8 @@ export default function App() {
       score={session.score} streak={session.maxStreak} basketsMade={session.basketsMade}
       roundDuration={ROUND_DURATION_MS / 1000} highScores={highScores}
       isNewHighScore={isNewHighScore}
-      onSaveScore={handleSaveScore} onPlayAgain={startGame}
+      onSaveScore={handleSaveScore} onPlayAgain={() => store.start()}
+      duel={session.mode === 'duel' ? { p1: session.p1Score ?? 0, p2: session.score } : null}
       onExportScores={ScoreStorageService.exportScoresAsJSON} />}
   </main>;
 }

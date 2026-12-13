@@ -13,6 +13,7 @@ interface GameOverModalProps {
   onSaveScore: (initials: string) => void;
   onPlayAgain: () => void;
   onExportScores: () => void;
+  duel: { p1: number; p2: number } | null;
 }
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({
@@ -25,6 +26,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onSaveScore,
   onPlayAgain,
   onExportScores,
+  duel,
 }) => {
   const [initials, setInitials] = useState('AAA');
   const [saved, setSaved] = useState(false);
@@ -58,7 +60,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       <div role="dialog" aria-modal="true" aria-label="Round results" className="relative w-full max-w-lg max-h-[calc(100vh-9rem)] overflow-y-auto bg-neutral-950 border border-neutral-800 rounded-3xl p-6 md:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.9)] flex flex-col items-center text-center">
         {/* Header Ribbon */}
         <div className="flex items-center gap-2 px-4 py-1 rounded-full bg-red-950/80 border border-red-500/50 text-red-300 font-street text-sm tracking-widest uppercase mb-2">
-          <span>TIME EXPIRED</span>
+          <span>{duel ? (duel.p1 === duel.p2 ? 'DRAW' : `WINNER: ${duel.p1 > duel.p2 ? 'P1' : 'P2'}`) : 'TIME EXPIRED'}</span>
         </div>
 
 
@@ -67,11 +69,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           FINAL SCORE
         </h2>
         <div className="text-6xl md:text-7xl font-score text-amber-400 text-glow-amber my-1 tracking-tighter">
-          {score}
+          {duel ? `P1 ${duel.p1} — ${duel.p2} P2` : score}
         </div>
 
         {/* Game stats pills */}
-        <div className="flex flex-wrap items-center justify-center gap-3 my-3 text-xs font-mono text-neutral-300">
+        {!duel && <div className="flex flex-wrap items-center justify-center gap-3 my-3 text-xs font-mono text-neutral-300">
           <div className="bg-neutral-900 border border-neutral-800 px-3 py-1 rounded-full flex items-center gap-1.5">
             <Trophy className="w-3.5 h-3.5 text-amber-400" />
             <span>Baskets: <strong>{basketsMade}</strong></span>
@@ -83,7 +85,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           <div className="bg-neutral-900 border border-neutral-800 px-3 py-1 rounded-full">
             <span>Round: <strong>{roundDuration}s</strong></span>
           </div>
-        </div>
+        </div>}
 
         {/* High score name entry if applicable */}
         {isNewHighScore && !saved && (

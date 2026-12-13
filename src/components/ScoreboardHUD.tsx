@@ -11,6 +11,8 @@ interface ScoreboardHUDProps {
   gameState: GameState;
   countdownValue: number;
   highScore: HighScoreRecord | null;
+  player: 'P1' | 'P2' | null;
+  toBeat: number | null;
 }
 
 export const ScoreboardHUD: React.FC<ScoreboardHUDProps> = ({
@@ -21,10 +23,14 @@ export const ScoreboardHUD: React.FC<ScoreboardHUDProps> = ({
   gameState,
   countdownValue,
   highScore,
+  player,
+  toBeat,
 }) => {
   const isPaused = gameState === GameState.PAUSED;
   const isFinalSeconds = timeRemaining <= 10 && gameState === GameState.PLAYING;
   const isOnFire = streak >= 3;
+  const isTimed = Number.isFinite(timeRemaining);
+  const clock = isTimed ? `${Math.floor(timeRemaining / 60)}:${String(timeRemaining % 60).padStart(2, '0')}` : '∞';
 
   return (
     <header className="relative w-full z-20 flex flex-col items-center select-none pt-3 px-4 md:px-8 pointer-events-none">
@@ -44,23 +50,23 @@ export const ScoreboardHUD: React.FC<ScoreboardHUDProps> = ({
                   : 'text-emerald-400 text-glow-emerald'
             }`}
           >
-            {Math.floor(timeRemaining / 60)}:{String(timeRemaining % 60).padStart(2, '0')}
+            {clock}
           </div>
           {/* Round progress bar */}
-          <div className="w-full max-w-[120px] h-1.5 bg-neutral-800 rounded-full overflow-hidden mt-1.5">
+          {isTimed && <div className="w-full max-w-[120px] h-1.5 bg-neutral-800 rounded-full overflow-hidden mt-1.5">
             <div
               className={`h-full origin-left transition-transform duration-300 ${
                 isPaused ? 'bg-neutral-500' : isFinalSeconds ? 'bg-red-500' : 'bg-emerald-400'
               }`}
               style={{ transform: `scaleX(${timeRemaining / roundDuration})` }}
             />
-          </div>
+          </div>}
         </div>
 
         {/* SCORE — RIGHT */}
         <div className="flex flex-col items-center bg-neutral-950/90 backdrop-blur-md ink-box rounded-xl px-4 py-2 md:px-8 md:py-3 rotate-1">
           <span className="text-sm md:text-base font-street tracking-widest text-amber-300 uppercase">
-            SCORE
+            {player ? `${player} SCORE` : 'SCORE'}
           </span>
           <motion.div
             key={score}
@@ -103,6 +109,46 @@ export const ScoreboardHUD: React.FC<ScoreboardHUDProps> = ({
         </div>
       )}
 
+      {toBeat !== null && (
+        <div className="mt-3 flex items-center gap-2 bg-neutral-950/85 backdrop-blur-md ink-box rounded-lg px-4 py-1.5 -rotate-1">
+          <span className="text-sm font-street tracking-widest text-neutral-300 uppercase">
+            TO BEAT
+          </span>
+          <span className="text-2xl font-score text-cyan-400 text-glow-cyan">
+            {String(toBeat).padStart(2, '0')}
+          </span>
+        </div>
+      )}
+
+      {/* TURNOVER OVERLAY — P1 is done, waiting for P2 to press Play */}
+      <AnimatePresence>
+        {gameState === GameState.TURNOVER && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="flex flex-col items-center gap-4 bg-neutral-950/90 ink-box rounded-2xl px-10 py-8 md:px-14 md:py-10 -rotate-2"
+            >
+              <span className="text-6xl md:text-8xl leading-none font-street text-cyan-300 tag-shadow-lg">
+                P2 UP
+              </span>
+              <span className="font-street tracking-widest text-amber-300 text-lg md:text-2xl">
+                BEAT {toBeat}
+              </span>
+              <span className="text-[11px] font-mono text-neutral-400">
+                Press Play below
+              </span>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* 4b. PAUSED OVERLAY — clock frozen, baskets ignored until resumed */}
       <AnimatePresence>
         {isPaused && (
@@ -122,7 +168,7 @@ export const ScoreboardHUD: React.FC<ScoreboardHUDProps> = ({
                 TIME OUT
               </span>
               <span className="font-street tracking-widest text-amber-300 text-lg md:text-2xl">
-                {Math.floor(timeRemaining / 60)}:{String(timeRemaining % 60).padStart(2, '0')} LEFT ON THE CLOCK
+                {clock} LEFT ON THE CLOCK
               </span>
               <span className="text-[11px] font-mono text-neutral-400">
                 Press [P] or Resume below — baskets don't count while paused
