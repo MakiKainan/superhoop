@@ -54,8 +54,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 select-none animate-in fade-in duration-200">
-      <div role="dialog" aria-modal="true" aria-label="Round results" className="relative w-full max-w-lg max-h-[95vh] overflow-y-auto bg-neutral-950 border border-neutral-800 rounded-3xl p-6 md:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.9)] flex flex-col items-center text-center">
+    <div className="fixed inset-0 z-50 pb-28 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 select-none animate-in fade-in duration-200">
+      <div role="dialog" aria-modal="true" aria-label="Round results" className="relative w-full max-w-lg max-h-[calc(100vh-9rem)] overflow-y-auto bg-neutral-950 border border-neutral-800 rounded-3xl p-6 md:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.9)] flex flex-col items-center text-center">
         {/* Header Ribbon */}
         <div className="flex items-center gap-2 px-4 py-1 rounded-full bg-red-950/80 border border-red-500/50 text-red-300 font-street text-sm tracking-widest uppercase mb-2">
           <span>TIME EXPIRED</span>

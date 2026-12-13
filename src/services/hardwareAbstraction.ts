@@ -15,7 +15,7 @@ export interface ISensorDriver {
 
 export function isInteractiveTarget(target: EventTarget | null, includeButtons = true): boolean {
   return typeof Element !== 'undefined' && target instanceof Element &&
-    !!target.closest(`input, textarea, select, [contenteditable]:not([contenteditable="false"])${includeButtons ? ', button, a, [role="button"]' : ''}`);
+    !!target.closest(`input, textarea, select, dialog, [contenteditable]:not([contenteditable="false"])${includeButtons ? ', button, a, [role="button"]' : ''}`);
 }
 
 let driverSequence = 0;

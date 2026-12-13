@@ -10,7 +10,8 @@ We are making the existing game reliable before adding hardware or more features
 - P pauses or resumes. The clock and streak timing stop while paused. Resume gives another three-second countdown.
 - The original high scores, calibration, sound and fullscreen controls remain.
 
-- **A** (or the footer button) connects the Arduino: pick its port in the browser's chooser. Each `SCORE` line it sends counts as a made basket, exactly like Space. Web Serial needs Firefox 151+, Chrome or Edge.
+- The dock at the bottom is the main control: **Play** and **Settings** between rounds, **Stop** and **Pause** (then **Resume**) during one. Settings holds volume/mute, hoop alignment, Arduino connect/disconnect and the key list.
+- **A** (or Settings → Connect) connects the Arduino: pick its port in the browser's chooser. Each `SCORE` line it sends counts as a made basket, exactly like Space. Web Serial needs Firefox 151+, Chrome or Edge.
 
 There is no mode selector, shot clock, miss/rim simulator, burst button or scheduled simulation.
 
@@ -27,12 +28,12 @@ Open the local URL printed in the terminal. You only need `npm ci` for initial s
 
 ## Test it yourself
 
-1. Click **BALL UP**. Check that 3, 2, 1 appears before the 60-second game starts.
+1. Click **Play** in the dock. Check that 3, 2, 1 appears before the 60-second game starts.
 2. Make three baskets quickly using Space or the rim. The scores should be **2, 4, 7**.
 3. Wait at least 3 seconds, then make another basket. It should add **2**, because the streak has expired.
 4. Press **P**. Note the score and time. Press Space while paused: neither should change.
 5. Press **P** again. After the preparation countdown, the game should continue with the saved time and score.
-6. Click **END ROUND**, then start again. The score, basket count and streak should start fresh.
+6. Click **Stop** in the dock, then start again. The score, basket count and streak should start fresh.
 7. Let a round reach zero. More Space presses must not change the final score.
 
 Space activates a focused button normally. To use it as a basket key, click an empty part of the court first, or use **S**. Holding a key does not repeatedly score.
@@ -70,7 +71,7 @@ Active games are held in memory and reset on page reload. High scores and calibr
 
 ## Hoop size
 
-The standard rim is 64px wide, with a compact 240 × 150px backboard. The clickable area stays at least 56px tall so a smaller ring is still easy to use. **Calibrate Hoop → Std Scale** restores these dimensions. Previously saved standard dimensions are updated on load; custom dimensions are preserved.
+The standard rim is 64px wide, with a compact 240 × 150px backboard. The clickable area stays at least 56px tall so a smaller ring is still easy to use. **Settings → Align hoop → Std Scale** restores these dimensions. Previously saved standard dimensions are updated on load; custom dimensions are preserved.
 Game buttons sit beneath the timer to keep the rim visible. Empty HUD space lets pointer events reach the hoop; the buttons remain clickable. Verified the smaller rim by clicking it during a round and confirming a 2-point score.
 
 

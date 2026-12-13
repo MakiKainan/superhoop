@@ -5,12 +5,24 @@
 
 class AudioEngine {
   private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private _volume = 1;
   public isMuted: boolean = false;
+
+  get volume() { return this._volume; }
+
+  public setVolume(v: number) {
+    this._volume = Math.min(1, Math.max(0, v));
+    if (this.master) this.master.gain.value = this._volume;
+  }
 
   private initCtx() {
     if (!this.ctx) {
       const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new AudioContextClass();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this._volume;
+      this.master.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume();
@@ -57,7 +69,7 @@ class AudioEngine {
 
       whiteNoise.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.master!);
 
       whiteNoise.start(now);
       whiteNoise.stop(now + 0.35);
@@ -94,7 +106,7 @@ class AudioEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.master!);
 
       osc.start(now);
       osc.stop(now + 0.3);
@@ -129,7 +141,7 @@ class AudioEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.master!);
 
       osc.start(now);
       osc.stop(now + duration);
@@ -165,7 +177,7 @@ class AudioEngine {
 
       osc1.connect(gain);
       osc2.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.master!);
 
       osc1.start(now);
       osc2.start(now);
@@ -198,7 +210,7 @@ class AudioEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.master!);
 
       osc.start(now);
       osc.stop(now + 0.15);
@@ -242,7 +254,7 @@ class AudioEngine {
 
       noise.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.master!);
 
       noise.start(now);
       noise.stop(now + duration);
@@ -274,7 +286,7 @@ class AudioEngine {
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
 
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(this.master!);
 
         osc.start(now + idx * 0.08);
         osc.stop(now + 0.8);

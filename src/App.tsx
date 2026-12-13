@@ -6,6 +6,8 @@ import { BasketFeedback } from './components/BasketFeedback';
 import { HoopPlaceholder } from './components/HoopPlaceholder';
 import { ScoreboardHUD } from './components/ScoreboardHUD';
 import { CalibrationControls } from './components/CalibrationControls';
+import { Dock } from './components/Dock';
+import { SettingsModal } from './components/SettingsModal';
 import { GameOverModal } from './components/GameOverModal';
 import { audioEngine } from './services/audioEngine';
 import { MockSensorDriver, WebSerialDriver, isInteractiveTarget } from './services/hardwareAbstraction';
@@ -26,8 +28,9 @@ export default function App() {
     ? 0 : session.streak >= 6 ? 2 : session.streak >= 3 ? 1 : 0;
   const [calibration, setCalibration] = useState<HoopCalibration>(() => ScoreStorageService.loadCalibration());
   const [isCalibrating, setIsCalibrating] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [volume, setVolume] = useState(1);
   const [saveRevision, setSaveRevision] = useState(0);
   const savedSession = useRef<number | null>(null);
   const highScores = useMemo(() => ScoreStorageService.loadHighScores(), [saveRevision]);
@@ -47,9 +50,10 @@ export default function App() {
   }, [serial, store]);
   // Opens the browser's port picker, so it must run from a key press or click.
   const connectArduino = useCallback(() => { void serial.connect(); }, [serial]);
+  const disconnectArduino = useCallback(() => { void serial.disconnect(); }, [serial]);
+  const onVolumeChange = useCallback((v: number) => { audioEngine.setVolume(v); setVolume(v); }, []);
 
   const startGame = store.start;
-  const resetGame = store.reset;
   const simulateScore = useCallback(() => mock.simulateScore(), [mock]);
   const toggleCalibration = useCallback(() => setIsCalibrating(previous => !previous), []);
   const toggleMute = useCallback(() => setIsMuted(audioEngine.toggleMute()), []);
@@ -58,8 +62,8 @@ export default function App() {
     else void document.documentElement.requestFullscreen().catch(() => {});
   }, []);
   useEffect(() => {
-    const onFullscreen = () => setIsFullscreen(!!document.fullscreenElement);
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isSettingsOpen) return;
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || isInteractiveTarget(event.target, false)) return;
       switch (event.code) {
         case 'KeyA': connectArduino(); break;
@@ -70,13 +74,9 @@ export default function App() {
         case 'Escape': setIsCalibrating(false); break;
       }
     };
-    document.addEventListener('fullscreenchange', onFullscreen);
     window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('fullscreenchange', onFullscreen);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [store, connectArduino, toggleCalibration, toggleMute, toggleFullscreen]);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [store, isSettingsOpen, connectArduino, toggleCalibration, toggleMute, toggleFullscreen]);
 
   const handleCalibrationChange = useCallback((updated: HoopCalibration) => {
     setCalibration(updated);
@@ -98,23 +98,17 @@ export default function App() {
     <ScoreboardHUD
       score={session.score} timeRemaining={session.timeRemaining} roundDuration={ROUND_DURATION_MS / 1000}
       streak={session.streak} gameState={session.phase} countdownValue={session.countdownValue}
-      highScore={highScores[0] || null} isMuted={isMuted} isFullscreen={isFullscreen} isCalibrating={isCalibrating}
-      onStartGame={startGame} onResetGame={resetGame} onToggleMute={toggleMute}
-      onToggleFullscreen={toggleFullscreen} onTogglePause={store.togglePause}
-      onToggleCalibration={toggleCalibration} onSimulateScore={simulateScore}
+      highScore={highScores[0] || null}
     />
     <HoopPlaceholder key={session.sessionId} calibration={calibration} gameState={session.phase}
       scoreFeedback={session.feedback} onCalibrationChange={handleCalibrationChange}
       isCalibrating={isCalibrating} onManualScoreClick={simulateScore} />
-    <footer className="relative w-full z-[45] px-4 py-2 bg-neutral-950/90 border-t border-neutral-800 text-neutral-300 flex justify-between gap-4 text-xs font-mono">
-      <span>Space / click rim: basket · P: pause / resume · C: align hoop · A: connect Arduino</span>
-      <span className="flex gap-4">
-        {serialStatus.error && !serialStatus.connected && <span className="text-red-400">{serialStatus.error}</span>}
-        <button onClick={connectArduino} disabled={serialStatus.connected} className="cursor-pointer hover:text-neutral-100 disabled:cursor-default">
-          {serialStatus.connected ? <strong className="text-green-400">Arduino connected</strong> : 'Connect Arduino [A]'}
-        </button>
-      </span>
-    </footer>
+    <Dock phase={session.phase} onPlay={store.start} onStop={store.reset}
+      onTogglePause={store.togglePause} onOpenSettings={() => setIsSettingsOpen(true)} />
+    <SettingsModal open={isSettingsOpen} onClose={() => setIsSettingsOpen(false)}
+      volume={volume} onVolumeChange={onVolumeChange} isMuted={isMuted} onToggleMute={toggleMute}
+      serialStatus={serialStatus} onConnect={connectArduino} onDisconnect={disconnectArduino}
+      onOpenCalibration={() => { setIsSettingsOpen(false); setIsCalibrating(true); }} />
     {isCalibrating && <CalibrationControls calibration={calibration} onChange={handleCalibrationChange}
       onClose={() => setIsCalibrating(false)} onReset={() => handleCalibrationChange(DEFAULT_CALIBRATION)} />}
     {session.phase === GameState.GAMEOVER && <GameOverModal
