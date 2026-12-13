@@ -207,10 +207,11 @@ test('free play never ends, has no pause, and resetScore zeroes score/baskets/st
   at(4000); shot(); shot(); at(200000); store.tick();
   assert.equal(state().phase, GameState.PLAYING); assert.equal(state().timeRemaining, Infinity);
   store.pause(); assert.equal(state().phase, GameState.PLAYING);
-  shot(); store.resetScore();
+  shot(); assert.equal(state().streak, 1); store.resetScore();
   assert.equal(state().score, 0); assert.equal(state().basketsMade, 0); assert.equal(state().streak, 0);
   assert.equal(state().phase, GameState.PLAYING);
 });
 test('resetScore does nothing outside free play', () => {
   const { store, at, shot, state } = setup(); at(4000); shot(); store.resetScore(); assert.equal(state().score, 2);
+  const duel = setup('duel'); duel.at(4000); duel.shot(); duel.store.resetScore(); assert.equal(duel.state().score, 2);
 });

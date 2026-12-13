@@ -69,7 +69,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         <h2 className="text-xl font-mono text-neutral-400 font-semibold uppercase tracking-wider">
           FINAL SCORE
         </h2>
-        <div className="text-6xl md:text-7xl font-score text-amber-400 text-glow-amber my-1 tracking-tighter">
+        <div className={`${duel ? 'text-5xl md:text-6xl whitespace-nowrap' : 'text-6xl md:text-7xl'} font-score text-amber-400 text-glow-amber my-1 tracking-tighter`}>
           {duel ? `P1 ${duel.p1} — ${duel.p2} P2` : score}
         </div>
 

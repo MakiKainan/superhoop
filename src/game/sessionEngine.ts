@@ -72,7 +72,7 @@ export function transition(session: Session, command: Command, timestamp: number
   const now = Math.max(session.lastNow, timestamp);
   const s = advance(session, now);
   switch (command.type) {
-    case 'start':
+    case 'start': {
       if (s.phase !== GameState.IDLE && s.phase !== GameState.GAMEOVER && s.phase !== GameState.TURNOVER) return s;
       // A MouseEvent can arrive as `mode` from an onClick; only the three real modes count.
       const mode = (['solo', 'duel', 'free'] as const).find(m => m === command.mode) ?? s.mode;
@@ -80,6 +80,7 @@ export function transition(session: Session, command: Command, timestamp: number
         ? { ...createSession(s.sessionId + 1, 'duel'), turn: 2 as const, p1Score: s.p1Score }
         : createSession(s.sessionId + 1, mode);
       return { ...next, phase: GameState.COUNTDOWN, lastNow: now, preparationDeadline: now + PREPARATION_MS };
+    }
     case 'reset': return { ...createSession(s.sessionId + 1, s.mode), lastNow: now };
     case 'resetScore':
       return s.mode === 'free' && (s.phase === GameState.PLAYING || s.phase === GameState.COUNTDOWN)

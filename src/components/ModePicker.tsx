@@ -37,10 +37,10 @@ export const ModePicker: React.FC<ModePickerProps> = ({ open, onClose, onPick })
           <X size={20} />
         </button>
       </div>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         {MODES.map(({ mode, name, blurb, img }) => (
           <button key={mode} type="button" onClick={() => onPick(mode)}
-            className="flex-1 flex flex-col items-center gap-2 rounded-2xl bg-white/10 border border-white/25 p-4 hover:bg-white/20 transition cursor-pointer">
+            className="flex-1 min-w-[10rem] flex flex-col items-center gap-2 rounded-2xl bg-white/10 border border-white/25 p-4 hover:bg-white/20 transition cursor-pointer">
             <div className="h-24 flex items-center justify-center">
               {img ? <img src={img} alt="" className="h-24 w-auto" /> : <InfinityIcon size={96} />}
             </div>

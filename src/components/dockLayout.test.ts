@@ -16,4 +16,6 @@ test('free play swaps Pause for Reset; the P2 UP card shows Stop/Play', () => {
   assert.deepEqual(dockActions(GameState.COUNTDOWN, 'free'), ['stop', 'reset']);
   assert.deepEqual(dockActions(GameState.PLAYING, 'duel'), ['stop', 'pause']);
   assert.deepEqual(dockActions(GameState.TURNOVER, 'duel'), ['stop', 'play']);
+  assert.deepEqual(dockActions(GameState.IDLE, 'free'), ['play', 'settings']);
+  assert.deepEqual(dockActions(GameState.GAMEOVER, 'free'), ['play', 'settings']);
 });
